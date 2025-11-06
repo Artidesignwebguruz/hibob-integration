@@ -1,5 +1,4 @@
-
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
 // HiBob API credentials
 const serviceUserId = process.env.SERVICE_USER_ID;
@@ -35,7 +34,6 @@ async function fetchHiBobJobs(limit = 50) {
       pagination: { limit },
       includeHumanReadable: true,
     };
-    console.log("Fetching HiBob jobs...", body, API_URL, credentials);
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
@@ -64,7 +62,7 @@ async function fetchHiBobJobs(limit = 50) {
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const limit = parseInt(searchParams.get('limit')) || 50;
+    const limit = parseInt(searchParams.get("limit")) || 50;
     const data = await fetchHiBobJobs(limit);
     return NextResponse.json(data);
   } catch (err) {
