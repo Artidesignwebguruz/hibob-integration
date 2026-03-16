@@ -37,9 +37,11 @@ async function fetchHiBobJobById(jobId, preferredLanguage) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
+      const err = new Error(
         `HiBob API error ${response.status}: ${JSON.stringify(data)}`
       );
+      err.status = response.status;
+      throw err;
     }
 
     return data;
@@ -69,9 +71,10 @@ export async function GET(request, { params }) {
     
     return response;
   } catch (err) {
+    const status = err.status || 500;
     const errorResponse = NextResponse.json(
       { error: err.message },
-      { status: 500 }
+      { status }
     );
     errorResponse.headers.set(
       "Access-Control-Allow-Origin",

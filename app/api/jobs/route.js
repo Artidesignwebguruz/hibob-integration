@@ -19,83 +19,103 @@ function getAllowedOrigin(request) {
   return ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
 }
 
+const ALL_FIELDS = [
+  "/jobAd/id",
+  "/jobAd/title",
+  "/jobAd/description",
+  "/jobAd/department",
+  "/jobAd/employmentType",
+  "/jobAd/applyUrl",
+  "/jobAd/benefits",
+  "/jobAd/responsibilities",
+  "/jobAd/requirements",
+  "/jobAd/languageCode",
+  "/jobAd/country",
+  "/jobAd/site",
+  "/jobAd/siteId",
+  "/jobAd/employmentTypeId",
+  "/jobAd/departmentId",
+];
+
+const CORE_FIELDS = [
+  "/jobAd/id",
+  "/jobAd/title",
+  "/jobAd/description",
+  "/jobAd/department",
+  "/jobAd/country",
+  "/jobAd/site",
+];
+
 // 🧠 Function to fetch jobs from HiBob API
-async function fetchHiBobJobs(limit = 50) {
-  try {
-    const body = {
-      fields: [
-        "/jobAd/id",
-        "/jobAd/title",
-        "/jobAd/description",
-        "/jobAd/department",
-        "/jobAd/employmentType",
-        "jobAd/applyUrl",
-        "/jobAd/benefits",
-        "/jobAd/responsibilities",
-        "/jobAd/requirements",
-        "/jobAd/languageCode",
-        "/jobAd/country",
-        "/jobAd/site",
-        "/jobAd/siteId",
-        "/jobAd/employmentTypeId",
-        "/jobAd/departmentId",
-      ],
-      filters: [],
-      pagination: { limit },
-      includeHumanReadable: true,
-    };
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${credentials}`,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+async function fetchHiBobJobs(limit = 50, fields = ALL_FIELDS) {
+  const body = {
+    fields,
+    filters: [],
+    pagination: { limit },
+    includeHumanReadable: true,
+  };
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
 
-    const data = await response.json();
+  const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(
-        `HiBob API error ${response.status}: ${JSON.stringify(data)}`
-      );
-    }
-
-    return data;
-  } catch (err) {
-    console.log("❌ Error fetching HiBob jobs:", err);
+  if (!response.ok) {
+    const err = new Error(
+      `HiBob API error ${response.status}: ${JSON.stringify(data)}`
+    );
+    err.status = response.status;
     throw err;
   }
+
+  return data;
 }
 
 export async function GET(request) {
+  const origin = getAllowedOrigin(request);
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  };
+
   try {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get("limit")) || 50;
-    const data = await fetchHiBobJobs(limit);
 
-    const response = NextResponse.json(data);
-    response.headers.set(
-      "Access-Control-Allow-Origin",
-      getAllowedOrigin(request)
-    );
-    response.headers.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-    response.headers.set(
-      "Access-Control-Allow-Headers",
-      "Content-Type, Authorization"
-    );
+    let data;
+    let warnings;
 
+    try {
+      data = await fetchHiBobJobs(limit);
+    } catch (err) {
+      if (err.status === 400) {
+        console.log("⚠️ Full field request failed, retrying with core fields only");
+        data = await fetchHiBobJobs(limit, CORE_FIELDS);
+        warnings = [
+          "Some fields were unavailable from HiBob API. Returning partial data with core fields only.",
+        ];
+      } else {
+        throw err;
+      }
+    }
+
+    const responseBody = warnings ? { ...data, warnings } : data;
+    const response = NextResponse.json(responseBody);
+    Object.entries(corsHeaders).forEach(([k, v]) => response.headers.set(k, v));
     return response;
   } catch (err) {
     const errorResponse = NextResponse.json(
       { error: err.message },
       { status: 500 }
     );
-    errorResponse.headers.set(
-      "Access-Control-Allow-Origin",
-      getAllowedOrigin(request)
-    );
+    Object.entries(corsHeaders).forEach(([k, v]) => errorResponse.headers.set(k, v));
     return errorResponse;
   }
 }
