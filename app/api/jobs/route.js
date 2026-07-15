@@ -35,6 +35,10 @@ const ALL_FIELDS = [
   "/jobAd/siteId",
   "/jobAd/employmentTypeId",
   "/jobAd/departmentId",
+  "/jobAd/sectionLabels/description",
+  "/jobAd/sectionLabels/requirements",
+  "/jobAd/sectionLabels/responsibilities",
+  "/jobAd/sectionLabels/benefits",
 ];
 
 const CORE_FIELDS = [
@@ -44,6 +48,10 @@ const CORE_FIELDS = [
   "/jobAd/department",
   "/jobAd/country",
   "/jobAd/site",
+  "/jobAd/sectionLabels/description",
+  "/jobAd/sectionLabels/requirements",
+  "/jobAd/sectionLabels/responsibilities",
+  "/jobAd/sectionLabels/benefits",
 ];
 
 // 🧠 Function to fetch jobs from HiBob API
