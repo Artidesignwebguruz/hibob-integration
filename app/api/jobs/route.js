@@ -22,7 +22,6 @@ function getAllowedOrigin(request) {
 const ALL_FIELDS = [
   "/jobAd/id",
   "/jobAd/title",
-  "/jobAd/sectionLabel_description",
   "/jobAd/description",
   "/jobAd/department",
   "/jobAd/employmentType",
@@ -41,7 +40,6 @@ const ALL_FIELDS = [
 const CORE_FIELDS = [
   "/jobAd/id",
   "/jobAd/title",
-  "/jobAd/sectionLabel_description",
   "/jobAd/description",
   "/jobAd/department",
   "/jobAd/country",
